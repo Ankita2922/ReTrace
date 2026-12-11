@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReTrace — Learn from every bug</title>
+
+  <script>
+    try {
+      document.documentElement.dataset.theme =
+        localStorage.getItem("retrace-theme") || "light";
+    } catch (error) {
+      document.documentElement.dataset.theme = "light";
+    }
+  </script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="ReTrace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="17" cy="17" r="10.5" />
+            <path d="M24.5 24.5 33 33" />
+            <path d="M14.5 13.5c-1.5 0-2 1-2 2.5v2c0 1.1-.6 1.7-1.7 2 .9.2 1.7.8 1.7 2v2c0 1.5.5 2.5 2 2.5" />
+            <path d="M19.5 13.5c1.5 0 2 1 2 2.5v2c0 1.1.6 1.7 1.7 2-.9.2-1.7.8-1.7 2v2c0 1.5-.5 2.5-2 2.5" />
+          </svg>
+        </span>
+        <span>ReTrace</span>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="topbar-note">Your learning log</span>
+        <button id="theme-toggle" class="theme-toggle" type="button">
+          Dark mode
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">A little progress, every day</span>
+        <h1>Turn mistakes into<br><span>momentum.</span></h1>
+        <p>Save what went wrong, remember how you fixed it, and make the next time easier.</p>
+      </div>
+
+      <div class="hero-icon" aria-label="A flying bug being inspected by a magnifying glass">
+        <svg class="hero-svg" viewBox="0 0 120 120" fill="none" role="img">
+          <path class="trace-line" d="M8 43C20 38 28 31 38 34C47 37 50 46 60 51" />
+          <circle class="trace-dot" cx="9" cy="43" r="3.5" />
+
+          <g class="glass-zoom">
+            <circle class="lens" cx="62" cy="53" r="27" />
+            <path class="lens-glint" d="M47 42c3-5 7-8 12-9" />
+            <path class="handle" d="m82 73 20 20" />
+            <path class="handle-shine" d="m86 78 13 13" />
+            <path class="code-mark" d="M51 47c-3 0-4 2-4 5v2c0 2-1 3-3 3 2 0 3 1 3 3v2c0 3 1 5 4 5" />
+            <path class="code-mark" d="M73 47c3 0 4 2 4 5v2c0 2 1 3 3 3-2 0-3 1-3 3v2c0 3-1 5-4 5" />
+          </g>
+
+          <path class="zoom-spark" d="M97 30v8M93 34h8" />
+          <path class="zoom-spark second-spark" d="M34 75v6M31 78h6" />
+
+          <g class="bug-flight">
+            <g class="bug-art" transform="translate(22 34)">
+              <ellipse class="bug-wing bug-wing-left" cx="-4" cy="-3" rx="4.5" ry="2.8" />
+              <ellipse class="bug-wing bug-wing-right" cx="4" cy="-3" rx="4.5" ry="2.8" />
+              <ellipse class="bug-body" cx="0" cy="2" rx="4.5" ry="6.5" />
+              <circle class="bug-head" cx="0" cy="-6" r="3.5" />
+              <path class="bug-legs" d="M-3 0-8-3M3 0l5-3M-4 3l-6 1M4 3l6 1M-3 7l-5 5M3 7l5 5" />
+              <path class="bug-antenna" d="M-2-9l-4-4M2-9l4-4" />
+              <circle class="bug-eye" cx="-1.2" cy="-6" r=".65" />
+              <circle class="bug-eye" cx="1.2" cy="-6" r=".65" />
+            </g>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="form-card">
+      <div class="card-heading">
+        <div>
+          <span class="step-label">NEW ENTRY</span>
+          <h2>What did you learn?</h2>
+        </div>
+        <span class="sparkle" aria-hidden="true">✳</span>
+      </div>
+
+      <form action="{{ url_for('home') }}" method="POST">
+        <div class="field">
+          <label for="mistake">The mistake</label>
+          <p class="field-hint">What happened? Add enough detail to recognize it later.</p>
+          <textarea
+            id="mistake"
+            name="mistake"
+            placeholder="Example: I forgot the colon after an if statement..."
+            required
+          >{{ pending_mistake }}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="fix">The fix</label>
+          <p class="field-hint">What helped you solve it?</p>
+          <textarea
+            id="fix"
+            name="fix"
+            placeholder="Example: I added a colon at the end of the if line."
+            required
+          >{{ pending_fix }}</textarea>
+        </div>
+
+        <div class="form-footer">
+          <span class="privacy-note">
+            <span aria-hidden="true">✦</span> Every bug is a chance to learn
+          </span>
+          <button type="submit" name="action" value="find_matches">
+            Find possible repeats <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    {% if show_suggestions %}
+      <section class="saved-section">
+        <div class="saved-heading">
+          <div>
+            <span class="step-label">CHECK BEFORE SAVING</span>
+            <h2>Could this be the same mistake?</h2>
+          </div>
+        </div>
+
+        <p class="field-hint">
+          Earlier entries are shown with the closest wording first. Review their fixes too.
+        </p>
+
+        {% if suggestions %}
+          <div class="entry-list">
+            {% for entry in suggestions %}
+              <article class="entry-card suggestion-card">
+                <div class="entry-top">
+                  <span class="entry-number">
+                    TRACE #{{ entry.id }} · SEEN {{ entry.occurrence_count }}
+                    {% if entry.occurrence_count == 1 %}TIME{% else %}TIMES{% endif %}
+                  </span>
+                </div>
+
+                <div class="entry-detail mistake-detail">
+                  <span class="detail-label">EARLIER MISTAKE</span>
+                  <p>{{ entry.mistake }}</p>
+                </div>
+
+                <div class="entry-detail fix-detail">
+                  <span class="detail-label">HOW IT WAS FIXED</span>
+                  <p>{{ entry.fix }}</p>
+                </div>
+
+                <form action="{{ url_for('home') }}" method="POST">
+                  <input type="hidden" name="action" value="save">
+                  <input type="hidden" name="mistake" value="{{ pending_mistake }}">
+                  <input type="hidden" name="fix" value="{{ pending_fix }}">
+                  <input type="hidden" name="previous_entry_id" value="{{ entry.id }}">
+                  <button type="submit">Yes, link to this entry</button>
+                </form>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p>No earlier entries yet.</p>
+        {% endif %}
+
+        <form action="{{ url_for('home') }}" method="POST">
+          <input type="hidden" name="action" value="save">
+          <input type="hidden" name="mistake" value="{{ pending_mistake }}">
+          <input type="hidden" name="fix" value="{{ pending_fix }}">
+          <input type="hidden" name="previous_entry_id" value="">
+          <button type="submit">No, save as a new mistake</button>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="saved-section">
+      <div class="saved-heading">
+        <div>
+          <span class="step-label">YOUR LOG</span>
+          <h2>Saved entries</h2>
+        </div>
+        <span class="entry-count">
+          {{ entries|length }} {% if entries|length == 1 %}entry{% else %}entries{% endif %}
+        </span>
+      </div>
+
+      {% if status == "repeat_reminder" %}
+        <article class="entry-card reminder-card">
+          <div class="entry-detail mistake-detail">
+            <span class="detail-label">REPEAT REMINDER</span>
+            <p>You’ve logged this linked mistake 4 or more times. Pause and review the fix.</p>
+          </div>
+        </article>
+      {% elif status == "deleted" %}
+        <p class="field-hint">Entry deleted.</p>
+      {% elif status == "has_repeats" %}
+        <p class="field-hint">
+          This entry has linked repeats. Delete those repeat entries first, then try again.
+        </p>
+      {% endif %}
+
+      {% if entries %}
+        <div class="entry-list">
+          {% for entry in entries %}
+            <details class="entry-card">
+              <summary class="entry-summary">
+                <span class="summary-main">
+                  <span class="entry-number">
+                    TRACE #{{ entry.id }} · {{ entry.occurrence_count }}
+                    {% if entry.occurrence_count == 1 %}OCCURRENCE{% else %}OCCURRENCES{% endif %}
+                  </span>
+                  <span class="summary-mistake">{{ entry.mistake|truncate(85) }}</span>
+                </span>
+                <span class="summary-side">
+                  <time>{{ entry.created_at }}</time>
+                  <span class="expand-label">View</span>
+                </span>
+              </summary>
+
+              <div class="entry-expanded">
+                {% if entry.previous_entry_id %}
+                  <p class="field-hint">
+                    Repeat linked to Trace #{{ entry.previous_entry_id }}
+                  </p>
+                {% else %}
+                  <p class="field-hint">
+                    This mistake has been recorded {{ entry.occurrence_count }}
+                    {% if entry.occurrence_count == 1 %}time{% else %}times{% endif %}.
+                  </p>
+                {% endif %}
+
+                <div class="entry-detail mistake-detail">
+                  <span class="detail-label">THE MISTAKE</span>
+                  <p>{{ entry.mistake }}</p>
+                </div>
+
+                <div class="entry-detail fix-detail">
+                  <span class="detail-label">THE FIX</span>
+                  <p>{{ entry.fix }}</p>
+                </div>
+
+                <form
+                  action="{{ url_for('delete_entry', entry_id=entry.id) }}"
+                  method="POST"
+                  onsubmit="return confirm('Delete Trace #{{ entry.id }}?');"
+                >
+                  <button class="delete-button" type="submit">Delete entry</button>
+                </form>
+              </div>
+            </details>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">⌕</span>
+          <h3>Your learning log is ready</h3>
+          <p>Save your first mistake above, and it will show up here.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <footer class="page-footer">
+      <span>Build your own debugging memory.</span>
+      <span>One entry at a time <span aria-hidden="true">·</span></span>
+    </footer>
+  </main>
+
+  <script>
+    const themeButton = document.getElementById("theme-toggle");
+    const pageRoot = document.documentElement;
+
+    function setTheme(theme) {
+      pageRoot.dataset.theme = theme;
+      themeButton.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+      themeButton.setAttribute("aria-pressed", theme === "dark");
+
+      try {
+        localStorage.setItem("retrace-theme", theme);
+      } catch (error) {
+        // Theme still works for this page view if storage is unavailable.
+      }
+    }
+
+    setTheme(pageRoot.dataset.theme || "light");
+
+    themeButton.addEventListener("click", function () {
+      const nextTheme =
+        pageRoot.dataset.theme === "dark" ? "light" : "dark";
+      setTheme(nextTheme);
+    });
+
+    const pageStatus = new URLSearchParams(window.location.search).get("status");
+    if (pageStatus) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  </script>
+</body>
+</html>
