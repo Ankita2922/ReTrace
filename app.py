@@ -19,12 +19,19 @@ if not MYSQL_PASSWORD:
 app = Flask(__name__)
 
 DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
+    "host": os.getenv("MYSQL_HOST", "localhost"),
+    "port": int(os.getenv("MYSQL_PORT", "3306")),
+    "user": os.getenv("MYSQL_USER", "root"),
     "password": MYSQL_PASSWORD,
-    "database": "retrace_db",
+    "database": os.getenv("MYSQL_DATABASE", "retrace_db"),
 }
 
+if DB_CONFIG["host"] != "localhost":
+    DB_CONFIG.update({
+        "ssl_ca": os.path.join(os.path.dirname(__file__), "isrgrootx1.pem"),
+        "ssl_verify_cert": True,
+        "ssl_verify_identity": True,
+    })
 
 def word_similarity(text_a, text_b):
     words_a = set(re.findall(r"\w+", text_a.lower()))
