@@ -1,81 +1,36 @@
 # ReTrace
 
-ReTrace is a learning log for coding mistakes. Save a mistake and its fix, then link a repeat to an earlier entry.
+ReTrace helps coding learners remember mistakes, their fixes, and linked repeats.
 
 ## Features
 
-- Save mistakes and their fixes
-- Review possible earlier entries before saving
-- Link a repeat to its original entry
-- Track occurrence counts
-- Show a reminder from the fourth linked occurrence onward
-- Expand and collapse saved entries
-- Delete entries
-- Switch between light and dark mode
-- Responsive layout for phone, tablet, and desktop
+- Individual email and password accounts
+- Email-based password reset links that expire after 30 minutes
+- Each user can view, add, link, and delete only their own entries
+- Similarity suggestions before saving a mistake
+- Repeat counts and a reminder on the fourth occurrence
+- Expandable entries, dark mode, and responsive layout
 
 ## Technologies
 
-- HTML
-- CSS
-- JavaScript (inline scripts in `index.html` for the theme toggle)
+- HTML, CSS, and JavaScript
 - Python with Flask
-- MySQL
+- MySQL-compatible TiDB Cloud
 
-## Project structure
+## Local setup
 
-```text
-ReTrace/
-├── app.py
-├── README.md
-├── templates/
-│   └── index.html
-└── static/
-    └── style.css
-```
+1. Install the packages with `pip install -r requirements.txt`.
+2. Copy `.env.example` to `.env` and fill it with your database values, a random `SECRET_KEY`, and a different random `INITIAL_ACCOUNT_KEY`. Use `SESSION_COOKIE_SECURE=False` for local HTTP. Never commit `.env`.
+3. Create the database and original `mistake_entries` table using the SQL in the TiDB/Workbench setup instructions.
+4. Run `user_accounts_migration.sql` once against that database to create `users` and add the `user_id` ownership column.
+5. Start the app with `python app.py`, then open `http://127.0.0.1:5000`.
 
-## Setup
+The first account needs the owner setup key and claims entries that existed before accounts were added. Later users can register without that key. New entries are scoped to the logged-in account.
 
-1. Install Python, MySQL Server, and MySQL Workbench.
-2. Open a terminal in the ReTrace project folder.
-3. Install the required Python packages:
+## Hosting
 
-   ```bash
-   pip install flask mysql-connector-python
-   ```
-
-4. Connect to your local MySQL Server in MySQL Workbench and run:
-
-   ```sql
-   CREATE DATABASE IF NOT EXISTS retrace_db;
-
-   USE retrace_db;
-
-   CREATE TABLE IF NOT EXISTS mistake_entries (
-       id INT AUTO_INCREMENT PRIMARY KEY,
-       mistake TEXT NOT NULL,
-       fix TEXT NOT NULL,
-       previous_entry_id INT NULL,
-       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-       CONSTRAINT fk_previous_entry
-           FOREIGN KEY (previous_entry_id)
-           REFERENCES mistake_entries(id)
-   );
-   ```
-
-5. In `app.py`, set the `password` value in `DB_CONFIG` to your MySQL password. Keep your password private.
-6. Start the app:
-
-   ```bash
-   python app.py
-   ```
-
-7. Open this address in your browser:
-
-   ```text
-   http://127.0.0.1:5000
-   ```
+Set the database variables, a strong `SECRET_KEY`, `INITIAL_ACCOUNT_KEY`, `SESSION_COOKIE_SECURE=True`, and Gmail SMTP environment variables in the host's environment-variable settings. Use a Google App Password for `SMTP_PASSWORD`, not your regular Gmail password. Do not upload `.env` or share credentials. The Vercel deployment also serves `public/static/style.css` for the app's stylesheet.
 
 ## Repeat matching
 
-ReTrace sorts earlier entries by wording similarity. Review the suggested mistake and its fix, then confirm whether the new entry is a repeat or a new mistake.
+ReTrace sorts the current user's earlier entries by wording similarity. The user chooses whether a suggestion is truly the same mistake or should be saved as a new one.

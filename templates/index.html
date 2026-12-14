@@ -32,7 +32,11 @@
       </a>
 
       <div class="topbar-actions">
-        <span class="topbar-note">Your learning log</span>
+        <span class="topbar-note">{{ user_email }}</span>
+        <form action="{{ url_for('logout') }}" method="POST" class="logout-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="logout-button" type="submit">Log out</button>
+        </form>
         <button id="theme-toggle" class="theme-toggle" type="button">
           Dark mode
         </button>
@@ -79,6 +83,11 @@
       </div>
     </section>
 
+    <aside class="account-notice">
+      <span class="account-notice-icon" aria-hidden="true">✓</span>
+      <span>Your entries are private to your account.</span>
+    </aside>
+
     <section class="form-card">
       <div class="card-heading">
         <div>
@@ -89,6 +98,7 @@
       </div>
 
       <form action="{{ url_for('home') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field">
           <label for="mistake">The mistake</label>
           <p class="field-hint">What happened? Add enough detail to recognize it later.</p>
@@ -157,6 +167,7 @@
                 </div>
 
                 <form action="{{ url_for('home') }}" method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="action" value="save">
                   <input type="hidden" name="mistake" value="{{ pending_mistake }}">
                   <input type="hidden" name="fix" value="{{ pending_fix }}">
@@ -171,6 +182,7 @@
         {% endif %}
 
         <form action="{{ url_for('home') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="action" value="save">
           <input type="hidden" name="mistake" value="{{ pending_mistake }}">
           <input type="hidden" name="fix" value="{{ pending_fix }}">
@@ -204,6 +216,22 @@
         <p class="field-hint">
           This entry has linked repeats. Delete those repeat entries first, then try again.
         </p>
+      {% elif status == "not_found" %}
+        <p class="field-hint">Entry not found, or it does not belong to your account.</p>
+      {% endif %}
+
+      {% if status == "repeat_reminder" %}
+        <dialog id="repeat-reminder-modal" class="reminder-dialog" aria-labelledby="reminder-title">
+          <div class="reminder-dialog-content">
+            <span class="reminder-dialog-icon" aria-hidden="true">!</span>
+            <span class="step-label">PAUSE AND TRACE</span>
+            <h2 id="reminder-title">This mistake has appeared 4 or more times.</h2>
+            <p>Take a moment to review the fix you saved. Small habits can help prevent the same bug next time.</p>
+            <form method="dialog">
+              <button type="submit">Review my entries</button>
+            </form>
+          </div>
+        </dialog>
       {% endif %}
 
       {% if entries %}
@@ -251,6 +279,7 @@
                   method="POST"
                   onsubmit="return confirm('Delete Trace #{{ entry.id }}?');"
                 >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="delete-button" type="submit">Delete entry</button>
                 </form>
               </div>
@@ -260,7 +289,7 @@
       {% else %}
         <div class="empty-state">
           <span class="empty-icon" aria-hidden="true">⌕</span>
-          <h3>Your learning log is ready</h3>
+          <h3>Ready to trace your first bug?</h3>
           <p>Save your first mistake above, and it will show up here.</p>
         </div>
       {% endif %}
@@ -297,6 +326,12 @@
     });
 
     const pageStatus = new URLSearchParams(window.location.search).get("status");
+    if (pageStatus === "repeat_reminder") {
+      const reminderDialog = document.getElementById("repeat-reminder-modal");
+      if (reminderDialog && typeof reminderDialog.showModal === "function") {
+        reminderDialog.showModal();
+      }
+    }
     if (pageStatus) {
       window.history.replaceState({}, "", window.location.pathname);
     }

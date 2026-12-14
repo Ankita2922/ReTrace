@@ -1,4 +1,5 @@
 Flask
+Flask-WTF
 mysql-connector-python
 python-dotenv
 gunicorn

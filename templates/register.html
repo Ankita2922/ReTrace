@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create account — ReTrace</title>
+  <script>
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem("retrace-theme") || "light";
+    } catch (error) {
+      document.documentElement.dataset.theme = "light";
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="auth-page">
+    <header class="topbar auth-topbar">
+      <a class="brand" href="{{ url_for('login') }}" aria-label="ReTrace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="17" cy="17" r="10.5" />
+            <path d="M24.5 24.5 33 33" />
+            <path d="M14.5 13.5c-1.5 0-2 1-2 2.5v2c0 1.1-.6 1.7-1.7 2 .9.2 1.7.8 1.7 2v2c0 1.5.5 2.5 2 2.5" />
+            <path d="M19.5 13.5c1.5 0 2 1 2 2.5v2c0 1.1.6 1.7 1.7 2-.9.2-1.7.8-1.7 2v2c0 1.5-.5 2.5-2 2.5" />
+          </svg>
+        </span>
+        <span>ReTrace</span>
+      </a>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="theme-toggle" type="button">Dark mode</button>
+      </div>
+    </header>
+    <section class="auth-card">
+      <span class="step-label">START YOUR LEARNING LOG</span>
+      <h1>Create your account</h1>
+      <p class="auth-description">Create an account to keep your entries private.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <p class="auth-message {{ category }}" role="alert">{{ message }}</p>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+
+        <label for="password">Create a password</label>
+        <div class="password-input-wrap">
+          <input id="password" name="password" type="password" autocomplete="new-password" required minlength="10">
+          <button class="password-toggle" type="button" data-toggle-password="password" aria-label="Show password">Show</button>
+        </div>
+        <p class="field-hint">Use at least 10 characters.</p>
+
+        {% if needs_setup_key %}
+          <label for="setup_key">Owner setup key</label>
+          <div class="password-input-wrap">
+            <input id="setup_key" name="setup_key" type="password" autocomplete="off" required>
+            <button class="password-toggle" type="button" data-toggle-password="setup_key" aria-label="Show setup key">Show</button>
+          </div>
+          <p class="field-hint">Enter the setup key provided by the site owner.</p>
+        {% endif %}
+
+        <button type="submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+    </section>
+    <p class="auth-privacy">Only you can see the entries saved to your account.</p>
+  </main>
+  <script>
+    const themeButton = document.getElementById("theme-toggle");
+    const pageRoot = document.documentElement;
+    function setTheme(theme) {
+      pageRoot.dataset.theme = theme;
+      themeButton.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+      themeButton.setAttribute("aria-pressed", theme === "dark");
+      try { localStorage.setItem("retrace-theme", theme); } catch (error) {}
+    }
+    setTheme(pageRoot.dataset.theme || "light");
+    themeButton.addEventListener("click", function () {
+      setTheme(pageRoot.dataset.theme === "dark" ? "light" : "dark");
+    });
+    document.querySelectorAll("[data-toggle-password]").forEach(function (toggle) {
+      toggle.addEventListener("click", function () {
+        const field = document.getElementById(toggle.dataset.togglePassword);
+        const show = field.type === "password";
+        field.type = show ? "text" : "password";
+        toggle.textContent = show ? "Hide" : "Show";
+        toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      });
+    });
+  </script>
+</body>
+</html>
